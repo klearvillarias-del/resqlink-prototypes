@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ResQLink Prototype</title>
+<meta name="claude:search" content="Clickable prototype of ResQLink, an emergency reporting and response system. Register, log in, submit and manage incident reports, view a dashboard and generate a summary by incident type and status. Dark navy sidebar, white cards and red action buttons. All data is sample data.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{--navy:#12203d;--red:#b3261e;--bg:#f3f4f8;--card:#fff;--tx:#1a2233;--mu:#4a5568;--bd:#cbd2dc;--hd:#e8ecf3;--in:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1526;--card:#16213a;--tx:#e8ecf4;--mu:#a9b4c8;--bd:#3a4966;--hd:#1f2c48;--in:#0f1930;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1526;--card:#16213a;--tx:#e8ecf4;--mu:#a9b4c8;--bd:#3a4966;--hd:#1f2c48;--in:#0f1930;color-scheme:dark}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;height:100%;font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--tx)}
+body.au{background:var(--navy)}
+#app{min-height:100%;display:flex}
+h1,h2,h3,p{margin:0}h2{font-size:20px}h3{font-size:14px;margin-bottom:10px}
+.mu{color:var(--mu)}.sm{font-size:12px}.big{display:block;font-size:24px;margin-top:2px}
+.side{width:176px;flex:none;background:var(--navy);color:#fff;padding:16px 10px;display:flex;flex-direction:column;gap:2px}
+.side h1{font-size:15px;margin:0 8px 14px}
+.nav{background:none;border:0;color:#e6ebf5;text-align:left;padding:8px 10px;border-radius:5px;font:inherit;cursor:pointer;white-space:nowrap}
+.nav.on{background:var(--red);color:#fff}
+.main{flex:1;min-width:0;padding:20px 24px;display:flex;flex-direction:column;gap:14px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:16px}
+.fm{display:grid;gap:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+label{display:block;font-weight:600;font-size:12px;margin-bottom:4px}
+input,select,textarea{width:100%;font:inherit;font-weight:400;padding:9px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--in);color:var(--tx)}
+input[type=checkbox]{width:auto}
+.ck{display:flex;gap:8px;align-items:center}
+.btn{font:inherit;font-weight:600;padding:9px 16px;border-radius:6px;border:1px solid var(--tx);background:var(--card);color:var(--tx);cursor:pointer}
+.btn.p{background:var(--red);border-color:var(--red);color:#fff}
+.btn.sm{padding:3px 9px;font-size:12px}.w{width:100%}
+.lnk{background:none;border:0;padding:0;font:inherit;color:#2b6cf0;text-decoration:underline;cursor:pointer}
+.row{display:flex;gap:10px;flex-wrap:wrap}.end{justify-content:flex-end}
+.bar{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}.bar>div{flex:1;min-width:110px}.bar .bt{flex:none;display:flex;gap:8px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th{background:var(--hd);text-align:left;font-size:12px}th,td{padding:8px 10px;border-bottom:1px solid var(--hd)}
+.nw{white-space:nowrap}
+.auth{flex:1;display:flex;align-items:center;justify-content:center;padding:16px}
+.auth .card{width:100%;max-width:440px;display:grid;gap:12px}.auth .wide{max-width:560px}
+.ov{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.ov .card{max-width:420px;width:100%;display:grid;gap:12px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}dt{font-weight:600}dd{margin:0}
+@media (max-width:720px){#app{flex-direction:column}.side{width:auto;flex-direction:row;align-items:center;overflow-x:auto;padding:10px}.side h1{margin:0 10px 0 4px}.main{padding:16px}.stats{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.g2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const T=["Accident","Fire","Crime","Medical","Other"],S=["Received","Responding","Resolved"];
+const app=document.getElementById("app");
+const val=id=>{const e=document.getElementById(id);return e?e.value:""};
+const esc=s=>String(s).replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const dt=d=>new Date(d+"T00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
+const opt=(a,v)=>a.map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("");
+const fld=(l,id,h)=>`<div><label for="${id}">${l}</label>${h}</div>`;
+const inp=(id,v,t)=>`<input id="${id}" type="${t||"text"}" value="${esc(v)}" autocomplete="off">`;
+
+/* sample data: 24 reports (9 Received, 6 Responding, 9 Resolved) */
+const gen={Accident:[3,1,4],Fire:[1,1,2],Crime:[1,1,0],Medical:[2,1,0],Other:[1,1,0]};
+const txt={Accident:"Vehicle collision on the road",Fire:"Fire reported near a house",Crime:"Suspicious activity reported",Medical:"Person needs medical attention",Other:"Hazard reported in the area"};
+const mk=(n,t,d,date,st)=>({id:"R-"+String(n).padStart(4,"0"),n,t,d,date,st,pi:1,inj:0,danger:false,contact:"0917 123 4567",resp:"Unassigned"});
+let R=[],i=0;
+T.forEach(t=>gen[t].forEach((c,s)=>{for(;c>0;c--){i++;R.push(mk(i,t,txt[t],"2026-11-"+String(1+Math.floor((i-1)*15/18)).padStart(2,"0"),s))}}));
+R=R.sort((a,b)=>a.n-b.n);
+[[20,"Other","Fallen tree blocking a path","2026-11-17",2],[21,"Crime","Reported theft","2026-11-18",2],[22,"Medical","Person fainted, conscious","2026-11-18",2],[23,"Accident","Two motorcycles collided","2026-11-19",1],[24,"Fire","Smoke coming from a kitchen","2026-11-19",0]].forEach(a=>R.push(mk(...a)));
+R.reverse();
+
+let users=[],me={name:"Sample User",user:"user",role:"Resident",phone:""},view="login",sel=null,modal=null;
+let flt={q:"",t:"All",s:"All"},sum={from:"",to:"",t:"All"};
+const cnt=s=>R.filter(r=>r.st===s).length;
+const resp=()=>["Unassigned"].concat(me.role==="Responder"?[me.name]:[],["Responder 1","Responder 2"]);
+
+const shell=(h,t)=>`<aside class="side"><h1>ResQLink</h1>${[["dash","Dashboard"],["nr","New Report"],["reports","Reports"],["sum","Reports Summary"],["prof","My Profile"],["login","Log Out"]].map(([k,l])=>`<button class="nav${k===t?" on":""}" data-a="go" data-i="${k}">${l}</button>`).join("")}</aside><main class="main">${h}</main>`;
+
+const V={
+login:()=>`<div class="auth"><div class="card"><div><h1>ResQLink</h1><p class="mu">Emergency Reporting and Response System</p></div>${fld("Username","lu",inp("lu",""))}${fld("Password","lp",inp("lp","","password"))}<button class="btn p w" data-a="login">Log In</button><p class="mu">No account? <button class="lnk" data-a="go" data-i="reg">Create an account</button></p></div></div>`,
+reg:()=>`<div class="auth"><div class="card wide"><h2>Create Account</h2><div class="g2">${fld("Full name","fn",inp("fn",""))}${fld("Contact number","cn",inp("cn",""))}${fld("Username","un",inp("un",""))}${fld("Role","rl",`<select id="rl"><option>Resident</option><option>Responder</option></select>`)}${fld("Password","pw",inp("pw","","password"))}${fld("Confirm password","pc",inp("pc","","password"))}</div><div class="row"><button class="btn p" data-a="reg">Register</button><button class="btn" data-a="go" data-i="login">Back to Login</button></div></div></div>`,
+dash:()=>shell(`<div class="top"><div><h2>Dashboard</h2><p class="mu sm">Welcome, ${esc(me.name)} · ${me.role}</p></div><button class="btn p" data-a="go" data-i="nr">+ New Report</button></div><div class="stats">${[["Total Reports",R.length],["Received",cnt(0)],["Responding",cnt(1)],["Resolved",cnt(2)]].map(([l,v])=>`<div class="card"><span class="mu sm">${l}</span><b class="big">${v}</b></div>`).join("")}</div><div class="card"><h3>Recent Reports</h3><div class="tw"><table><tr><th>ID</th><th>Type</th><th>Description</th><th>Date</th><th>Status</th></tr>${R.slice(0,4).map(r=>`<tr><td>${r.id}</td><td>${r.t}</td><td>${esc(r.d)}</td><td>${dt(r.date)}</td><td>${S[r.st]}</td></tr>`).join("")}</table></div></div>`,"dash"),
+nr:()=>shell(`<h2>New Emergency Report</h2>${form({t:"Accident",contact:"",d:"",pi:0,inj:0,danger:false},false)}<div class="row"><button class="btn p" data-a="submit">Submit Report</button><button class="btn" data-a="go" data-i="nr">Clear</button></div>`,"nr"),
+edit:()=>{const r=R.find(x=>x.id===sel);return shell(`<h2>Edit Report ${r.id}</h2>${form(r,true)}<div class="row"><button class="btn p" data-a="save">Save Changes</button><button class="btn" data-a="go" data-i="reports">Cancel</button></div>`,"reports")},
+reports:()=>shell(`<h2>Reports</h2><div class="bar">${fld("Search","q",inp("q",flt.q))}${fld("Type","xt",`<select id="xt">${opt(["All"].concat(T),flt.t)}</select>`)}${fld("Status","xs",`<select id="xs">${opt(["All"].concat(S),flt.s)}</select>`)}</div><div class="card"><div class="tw"><table><tr><th>ID</th><th>Date</th><th>Type</th><th>Description</th><th>Status</th><th>Actions</th></tr><tbody id="tb">${rows()}</tbody></table></div></div>`,"reports"),
+sum:()=>{const rs=R.filter(r=>(!sum.from||r.date>=sum.from)&&(!sum.to||r.date<=sum.to));const ts=sum.t==="All"?T:[sum.t];return shell(`<h2>Reports Summary</h2><div class="bar">${fld("From","sf",inp("sf",sum.from,"date"))}${fld("To","st",inp("st",sum.to,"date"))}${fld("Type","sy",`<select id="sy">${opt(["All"].concat(T),sum.t)}</select>`)}<div class="bt"><button class="btn p" data-a="gen">Generate</button><button class="btn" data-a="info" data-i="Print preview is not available in this prototype.">Print</button><button class="btn" data-a="info" data-i="A CSV file (resqlink_summary.csv) would be downloaded here.">Export CSV</button></div></div><div class="card"><h3>Reports by Incident Type and Status</h3><div class="tw"><table><tr><th>Incident type</th><th>Received</th><th>Responding</th><th>Resolved</th><th>Total</th></tr>${ts.map(t=>{const c=S.map((_,s)=>rs.filter(r=>r.t===t&&r.st===s).length);return`<tr><td>${t}</td><td>${c[0]}</td><td>${c[1]}</td><td>${c[2]}</td><td>${c[0]+c[1]+c[2]}</td></tr>`}).join("")}</table></div></div>`,"sum")},
+prof:()=>shell(`<h2>My Profile / Account Settings</h2><div class="g2"><div class="card fm"><h3>Account Details</h3>${fld("Full name","pn",inp("pn",me.name))}${fld("Username","pu",inp("pu",me.user))}${fld("Contact number","pp",inp("pp",me.phone))}<div><button class="btn p" data-a="sprof">Save Profile</button></div></div><div class="card fm"><h3>Change Password</h3>${fld("Current password","p1",inp("p1","","password"))}${fld("New password","p2",inp("p2","","password"))}${fld("Confirm new password","p3",inp("p3","","password"))}<div><button class="btn p" data-a="go" data-i="prof">Update Password</button></div></div></div>`,"prof")
+};
+function form(r,edit){return `<div class="card fm"><div class="g2">${fld("Incident type","ft",`<select id="ft">${opt(T,r.t)}</select>`)}${fld("Contact number","fc",inp("fc",r.contact))}</div>${fld("Description","fx",`<textarea id="fx" rows="3">${esc(r.d)}</textarea>`)}<div class="g2">${fld("People involved","fp",inp("fp",r.pi,"number"))}${fld("Number injured","fi",inp("fi",r.inj,"number"))}</div>${edit?`<div class="g2">${fld("Status","fs",`<select id="fs">${opt(S,S[r.st])}</select>`)}${fld("Assigned responder","fr",`<select id="fr">${opt(resp(),r.resp)}</select>`)}</div>`:""}<label class="ck"><input id="fk" type="checkbox"${r.danger?" checked":""}> Immediate danger</label>${edit?"":`<p class="mu sm">For life-threatening emergencies, also call your official emergency hotline. ResQLink does not replace it.</p>`}</div>`}
+function rows(){return R.filter(r=>(flt.t==="All"||r.t===flt.t)&&(flt.s==="All"||S[r.st]===flt.s)&&(r.id+" "+r.d+" "+r.t).toLowerCase().includes(flt.q.toLowerCase())).map(r=>`<tr><td>${r.id}</td><td>${dt(r.date)}</td><td>${r.t}</td><td>${esc(r.d)}</td><td>${S[r.st]}</td><td class="nw"><button class="btn sm" data-a="view" data-i="${r.id}">View</button> <button class="btn sm" data-a="edit" data-i="${r.id}">Edit</button> <button class="btn sm p" data-a="del" data-i="${r.id}">Delete</button></td></tr>`).join("")||`<tr><td colspan="6" class="mu">No reports found.</td></tr>`}
+function modalHtml(){if(!modal)return"";const r=R.find(x=>x.id===modal.id);let h="";
+if(modal.k==="del"&&r)h=`<h3>Delete this report?</h3><p class="mu">Report ${r.id} (${r.t}) will be permanently removed. This cannot be undone.</p><div class="row end"><button class="btn" data-a="x">Cancel</button><button class="btn p" data-a="cdel">Delete</button></div>`;
+else if(modal.k==="view"&&r)h=`<h3>Report ${r.id}</h3><dl><dt>Type</dt><dd>${r.t}</dd><dt>Date</dt><dd>${dt(r.date)}</dd><dt>Status</dt><dd>${S[r.st]}</dd><dt>Description</dt><dd>${esc(r.d)}</dd><dt>People involved</dt><dd>${r.pi}</dd><dt>Injured</dt><dd>${r.inj}</dd><dt>Immediate danger</dt><dd>${r.danger?"Yes":"No"}</dd><dt>Contact</dt><dd>${esc(r.contact)}</dd><dt>Responder</dt><dd>${esc(r.resp)}</dd></dl><div class="row end"><button class="btn" data-a="x">Close</button></div>`;
+else if(modal.k==="info")h=`<p>${esc(modal.msg)}</p><div class="row end"><button class="btn" data-a="x">Close</button></div>`;
+return `<div class="ov"><div class="card">${h}</div></div>`}
+function render(){document.body.classList.toggle("au",view==="login"||view==="reg");app.innerHTML=V[view]()+modalHtml()}
+function go(v){view=v;modal=null;render();window.scrollTo(0,0)}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,x=b.dataset.i;
+if(a==="go")go(x);
+else if(a==="login"){const u=val("lu"),f=users.find(z=>z.user===u);me=f||{name:u||"Sample User",user:u||"user",role:"Resident",phone:""};go("dash")}
+else if(a==="reg"){users.push({name:val("fn")||"Sample User",phone:val("cn"),user:val("un"),role:val("rl")});go("login")}
+else if(a==="submit"){const n=Math.max(...R.map(r=>r.n))+1;R.unshift({id:"R-"+String(n).padStart(4,"0"),n,t:val("ft"),d:val("fx"),date:new Date().toISOString().slice(0,10),st:0,pi:+val("fp")||0,inj:+val("fi")||0,danger:document.getElementById("fk").checked,contact:val("fc"),resp:"Unassigned"});go("reports")}
+else if(a==="edit"){sel=x;go("edit")}
+else if(a==="save"){const r=R.find(z=>z.id===sel);Object.assign(r,{t:val("ft"),d:val("fx"),pi:+val("fp")||0,inj:+val("fi")||0,danger:document.getElementById("fk").checked,contact:val("fc"),st:S.indexOf(val("fs")),resp:val("fr")});go("reports")}
+else if(a==="view"||a==="del"){modal={k:a,id:x};render()}
+else if(a==="cdel"){R=R.filter(r=>r.id!==modal.id);modal=null;render()}
+else if(a==="info"){modal={k:"info",msg:x};render()}
+else if(a==="x"){modal=null;render()}
+else if(a==="gen"){sum={from:val("sf"),to:val("st"),t:val("sy")};render()}
+else if(a==="sprof"){me.name=val("pn")||me.name;me.user=val("pu")||me.user;me.phone=val("pp");render()}
+});
+document.addEventListener("input",e=>{const id=e.target.id;
+if(id==="q")flt.q=e.target.value;else if(id==="xt")flt.t=e.target.value;else if(id==="xs")flt.s=e.target.value;else return;
+document.getElementById("tb").innerHTML=rows()});
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>ResQLink Updated Prototype</title>
+<meta name="claude:search" content="A clickable prototype of ResQLink, an emergency reporting system. Users can submit, view, edit and delete incident reports and see summaries. It has a navy sidebar, white cards and red buttons.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<style>
+:root{--out:#dde0e8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--out:#090e1a;color-scheme:dark}}
+:root[data-theme=dark]{--out:#090e1a}
+*{box-sizing:border-box}body{margin:0;padding:12px;background:var(--out);font:14px Inter,system-ui,sans-serif;color:#1b2230}
+.app{max-width:960px;min-height:600px;margin:auto;display:flex;background:#f3f4f8;color-scheme:light}
+nav{width:160px;background:#14213d;padding:14px 8px;flex:none}nav b{display:block;color:#fff;font-size:18px;padding:0 8px 14px;width:100%}
+nav a{display:block;color:#fff;text-decoration:none;padding:10px 8px;border-radius:4px}nav a.on{background:#b3261e}
+main{flex:1;padding:18px;min-width:0}h1{font-size:20px;margin:0 0 14px}
+.card{background:#fff;border:1px solid #d9dce5;border-radius:6px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+label{display:block;font-size:12px;font-weight:600}input,select,textarea{width:100%;font:inherit;padding:8px;border:1px solid #7a8296;border-radius:4px;margin-top:4px;background:#fff;color:#1b2230}
+button,.btn{font:600 13px Inter,sans-serif;padding:9px 14px;border-radius:4px;border:1px solid #14213d;background:#fff;color:#14213d;cursor:pointer;text-decoration:none;display:inline-block}
+.red{background:#b3261e;border-color:#b3261e;color:#fff}.del{color:#b3261e;border-color:#b3261e;margin-left:22px}
+.danger{display:flex;gap:10px;align-items:center;border:2px solid #b3261e;background:#fdeceb;border-radius:6px;padding:12px;margin:12px 0;font-size:14px}.danger input{width:22px;height:22px;margin:0;accent-color:#b3261e}
+.ok{background:#e5f4e8;border:2px solid #2e7d42;border-radius:6px;padding:12px;margin-bottom:12px;font-weight:600}
+.wide{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid #e3e5ec}th{background:#e9ecf4}td:last-child{white-space:nowrap}
+.auth{flex:1;background:#14213d;display:grid;place-items:center;padding:16px}.auth .card{width:min(100%,380px)}.auth label{margin-bottom:10px}
+dialog{border:0;border-radius:8px;padding:22px;max-width:340px}dialog::backdrop{background:#0008}
+p{margin:10px 0}
+@media(max-width:640px){.app{flex-direction:column}nav{width:100%;display:flex;flex-wrap:wrap}}
+</style>
+<div class="app" id="app"></div>
+<dialog id="dlg"><h1>Delete this report?</h1><p id="dt"></p><button onclick="dlg.close()">Cancel</button> <button class="red" onclick="drop()">Delete</button></dialog>
+<script>
+const T=['Accident','Fire','Crime','Medical','Other'],S=['Received','Responding','Resolved'];
+let R=[['R-0024','Nov 19','Fire','Smoke coming from a kitchen','Received'],['R-0023','Nov 19','Accident','Two motorcycles collided','Responding'],['R-0022','Nov 18','Medical','Person fainted, conscious','Resolved'],['R-0021','Nov 18','Crime','Reported theft','Resolved'],['R-0020','Nov 17','Other','Fallen tree blocking a path','Resolved']].map(a=>({id:a[0],date:a[1],type:a[2],desc:a[3],status:a[4],phone:'',people:2,hurt:1,danger:false,who:'Unassigned'}));
+let cur=R[0],msg='',next=25;
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>\"]/g,c=>'&#'+c.charCodeAt()+';');
+const opts=(a,v)=>a.map(o=>`<option${o==v?' selected':''}>${o}</option>`).join('');
+const field=(l,id,v='',t='text')=>`<label>${l}<input id="${id}" type="${t}" value="${esc(v)}"></label>`;
+const table=(h,rows)=>`<div class="card wide"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows}</table></div>`;
+function go(h){location.hash==='#'+h?draw():location.hash=h}
+function say(m,h){msg=m;go(h)}
+function open_(id,h){cur=R.find(r=>r.id==id);go(h)}
+function ask(id){cur=R.find(r=>r.id==id);$('dt').textContent=`Report ${cur.id} (${cur.type}) will be permanently removed. This cannot be undone.`;$('dlg').showModal()}
+function drop(){R=R.filter(r=>r!==cur);$('dlg').close();say(`Report ${cur.id} deleted.`,'reports')}
+const form=(r,edit)=>`<div class="card"><div class="grid"><label>Incident type<select id="type">${opts(T,r.type)}</select></label>${field('Contact number','phone',r.phone,'tel')}</div>
+<p><label>Description<textarea id="desc" rows="3">${esc(r.desc||'')}</textarea></label></p>
+<div class="grid">${field('People involved','people',r.people||0,'number')}${field('Number injured','hurt',r.hurt||0,'number')}${edit?`<label>Status<select id="status">${opts(S,r.status)}</select></label><label>Assigned responder<select id="who">${opts(['Unassigned','Me (on duty)','Responder 2'],r.who)}</select></label>`:''}</div>
+<label class="danger"><input id="danger" type="checkbox"${r.danger?' checked':''}>Immediate danger: someone is at risk right now</label>
+For life-threatening emergencies, also call your official emergency hotline. ResQLink does not replace it.</div>
+<button class="red" onclick="save(${edit})">${edit?'Save Changes':'Submit Report'}</button> <button onclick="${edit?"go('reports')":'draw()'}">${edit?'Cancel':'Clear'}</button>`;
+function save(edit){
+if(!$('desc').value.trim()){$('desc').focus();$('desc').placeholder='Describe what happened, then submit.';return}
+const r=edit?cur:{id:'R-00'+next++,date:'Today',status:'Received',who:'Unassigned'};
+['type','phone','desc','people','hurt','status','who'].forEach(k=>$(k)&& (r[k]=$(k).value));r.danger=$('danger').checked;
+if(!edit)R.unshift(r);cur=r;say(edit?`Changes to ${r.id} saved.`:`Report ${r.id} submitted. Status: Received.`,'view')}
+function filter(){const q=$('q').value.toLowerCase(),t=$('ft').value,s=$('fs').value;
+$('list').innerHTML=table(['ID','Date','Type','Description','Status','Actions'],R.filter(r=>(r.id+r.desc+r.type).toLowerCase().includes(q)&&(t=='All'||r.type==t)&&(s=='All'||r.status==s)).map(r=>`<tr><td>${r.id}</td><td>${r.date}</td><td>${r.type}</td><td>${esc(r.desc)}</td><td>${r.status}</td><td><button onclick="open_('${r.id}','view')">View</button> <button onclick="open_('${r.id}','edit')">Edit</button><button class="del" onclick="ask('${r.id}')">Delete</button></td></tr>`).join(''))}
+const B={Accident:[3,2,4],Fire:[1,1,2],Crime:[1,1,0],Medical:[2,1,0],Other:[1,0,0]};
+const n=(s,t)=>R.filter(r=>r.status==s&&(!t||r.type==t)).length+(t?[t]:T).reduce((a,k)=>a+B[k][S.indexOf(s)],0),sum=t=>S.reduce((a,s)=>a+n(s,t),0);
+const V={
+login:()=>`<h1>ResQLink</h1><p>Emergency Reporting and Response System</p>${field('Username','u')}${field('Password','pw','','password')}<button class="red" onclick="go('dashboard')">Log In</button><p>No account? <a href="#register">Create an account</a></p>`,
+register:()=>`<h1>Create Account</h1>${field('Full name','a')}${field('Contact number','b')}${field('Username','c')}<label>Role<select>${opts(['Resident','Responder'])}</select></label>${field('Password','d','','password')}${field('Confirm password','e','','password')}<button class="red" onclick="say('Account created. Log in to continue.','login')">Register</button> <button onclick="go('login')">Back to Login</button>`,
+dashboard:()=>`<h1>Dashboard</h1><p><a class="btn red" href="#new">+ New Report</a></p><div class="grid">${[['Total Reports',sum()],...S.map(s=>[s,n(s)])].map(c=>`<div class="card">${c[0]}<h1>${c[1]}</h1></div>`).join('')}</div><h1>Recent Reports</h1>${table(['ID','Type','Description','Date','Status'],R.slice(0,4).map(r=>`<tr><td>${r.id}</td><td>${r.type}</td><td>${esc(r.desc)}</td><td>${r.date}</td><td>${r.status}</td></tr>`).join(''))}`,
+new:()=>'<h1>New Emergency Report</h1>'+form({},false),
+reports:()=>`<h1>Reports</h1><div class="grid">${field('Search','q')}<label>Type<select id="ft">${opts(['All',...T])}</select></label><label>Status<select id="fs">${opts(['All',...S])}</select></label></div><p></p><div id="list"></div>`,
+view:()=>`<h1>Report ${cur.id}</h1><div class="card">${[['Type',cur.type],['Status',cur.status],['Date',cur.date],['Description',cur.desc],['Contact number',cur.phone||'Not provided'],['People involved',cur.people],['Number injured',cur.hurt],['Immediate danger',cur.danger?'Yes':'No'],['Assigned responder',cur.who]].map(x=>`<p><b>${x[0]}:</b> ${esc(x[1])}</p>`).join('')}</div><a class="btn red" href="#edit">Edit report</a> <a class="btn" href="#reports">Back to Reports</a>`,
+edit:()=>`<h1>Edit Report ${cur.id}</h1>`+form(cur,true),
+summary:()=>`<h1>Reports Summary</h1><div class="grid">${field('From','f','','date')}${field('To','t','','date')}<label>Type<select>${opts(['All',...T])}</select></label></div><p><button class="red" onclick="say('Summary generated.','summary')">Generate</button> <button onclick="say('Sent to printer (simulated).','summary')">Print</button> <button onclick="say('CSV exported (simulated).','summary')">Export CSV</button></p>${table(['Incident type',...S,'Total'],T.map(t=>`<tr><td>${t}</td>${S.map(s=>`<td>${n(s,t)}</td>`).join('')}<td>${sum(t)}</td></tr>`).join(''))}`,
+profile:()=>`<h1>My Profile / Account Settings</h1><div class="grid"><div class="card">${field('Full name','a')}${field('Username','b')}${field('Contact number','c')}<p><button class="red" onclick="say('Profile saved.','profile')">Save Profile</button></p></div><div class="card">${field('Current password','d','','password')}${field('New password','e','','password')}${field('Confirm new password','g','','password')}<p><button class="red" onclick="say('Password updated.','profile')">Update Password</button></p></div></div>`};
+const N=[['dashboard','Dashboard'],['new','New Report'],['reports','Reports'],['summary','Reports Summary'],['profile','My Profile'],['login','Log Out']];
+function draw(){let h=location.hash.slice(1);if(!V[h])h='login';
+const note=msg?`<div class="ok" role="status">✓ ${msg}</div>`:'';msg='';
+$('app').innerHTML=h=='login'||h=='register'?`<div class="auth"><div class="card">${note}${V[h]()}</div></div>`:`<nav><b>ResQLink</b>${N.map(x=>`<a href="#${x[0]}"${x[0]==on?' class="on"':''}>${x[1]}</a>`).join('')}</nav><main>${note}${V[h]()}</main>`;
+if(h=='reports'){filter();['q','ft','fs'].forEach(i=>$(i).oninput=filter)}}
+onhashchange=draw;draw();
+</script>
