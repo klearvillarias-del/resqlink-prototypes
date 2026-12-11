@@ -1,14 +1,16 @@
-<!doctype html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <title>ResQLink Updated Prototype</title>
 <meta name="claude:search" content="A clickable prototype of ResQLink, an emergency reporting system. Users can submit, view, edit and delete incident reports and see summaries. It has a navy sidebar, white cards and red buttons.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<link rel="icon" href="data:,">
 <style>
 :root{--out:#dde0e8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--out:#090e1a;color-scheme:dark}}
 :root[data-theme=dark]{--out:#090e1a}
-*{box-sizing:border-box}body{margin:0;padding:12px;background:var(--out);font:14px Inter,system-ui,sans-serif;color:#1b2230}
+*{box-sizing:border-box}body{margin:0;padding:12px;background:var(--out);font:14px system-ui,sans-serif;color:#1b2230}
 .app{max-width:960px;min-height:600px;margin:auto;display:flex;background:#f3f4f8;color-scheme:light}
 nav{width:160px;background:#14213d;padding:14px 8px;flex:none}nav b{display:block;color:#fff;font-size:18px;padding:0 8px 14px;width:100%}
 nav a{display:block;color:#fff;text-decoration:none;padding:10px 8px;border-radius:4px}nav a.on{background:#b3261e}
@@ -16,7 +18,7 @@ main{flex:1;padding:18px;min-width:0}h1{font-size:20px;margin:0 0 14px}
 .card{background:#fff;border:1px solid #d9dce5;border-radius:6px;padding:14px;margin-bottom:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
 label{display:block;font-size:12px;font-weight:600}input,select,textarea{width:100%;font:inherit;padding:8px;border:1px solid #7a8296;border-radius:4px;margin-top:4px;background:#fff;color:#1b2230}
-button,.btn{font:600 13px Inter,sans-serif;padding:9px 14px;border-radius:4px;border:1px solid #14213d;background:#fff;color:#14213d;cursor:pointer;text-decoration:none;display:inline-block}
+button,.btn{font:600 13px system-ui,sans-serif;padding:9px 14px;border-radius:4px;border:1px solid #14213d;background:#fff;color:#14213d;cursor:pointer;text-decoration:none;display:inline-block}
 .red{background:#b3261e;border-color:#b3261e;color:#fff}.del{color:#b3261e;border-color:#b3261e;margin-left:22px}
 .danger{display:flex;gap:10px;align-items:center;border:2px solid #b3261e;background:#fdeceb;border-radius:6px;padding:12px;margin:12px 0;font-size:14px}.danger input{width:22px;height:22px;margin:0;accent-color:#b3261e}
 .ok{background:#e5f4e8;border:2px solid #2e7d42;border-radius:6px;padding:12px;margin-bottom:12px;font-weight:600}
@@ -26,13 +28,15 @@ dialog{border:0;border-radius:8px;padding:22px;max-width:340px}dialog::backdrop{
 p{margin:10px 0}
 @media(max-width:640px){.app{flex-direction:column}nav{width:100%;display:flex;flex-wrap:wrap}}
 </style>
+</head>
+<body>
 <div class="app" id="app"></div>
-<dialog id="dlg"><h1>Delete this report?</h1><p id="dt"></p><button onclick="dlg.close()">Cancel</button> <button class="red" onclick="drop()">Delete</button></dialog>
+<dialog id="dlg"><h1>Delete this report?</h1><p id="dt"></p><button type="button" onclick="dlg.close()">Cancel</button> <button type="button" class="red" onclick="drop()">Delete</button></dialog>
 <script>
 const T=['Accident','Fire','Crime','Medical','Other'],S=['Received','Responding','Resolved'];
 let R=[['R-0024','Nov 19','Fire','Smoke coming from a kitchen','Received'],['R-0023','Nov 19','Accident','Two motorcycles collided','Responding'],['R-0022','Nov 18','Medical','Person fainted, conscious','Resolved'],['R-0021','Nov 18','Crime','Reported theft','Resolved'],['R-0020','Nov 17','Other','Fallen tree blocking a path','Resolved']].map(a=>({id:a[0],date:a[1],type:a[2],desc:a[3],status:a[4],phone:'',people:2,hurt:1,danger:false,who:'Unassigned'}));
 let cur=R[0],msg='',next=25;
-const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>\"]/g,c=>'&#'+c.charCodeAt()+';');
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
 const opts=(a,v)=>a.map(o=>`<option${o==v?' selected':''}>${o}</option>`).join('');
 const field=(l,id,v='',t='text')=>`<label>${l}<input id="${id}" type="${t}" value="${esc(v)}"></label>`;
 const table=(h,rows)=>`<div class="card wide"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows}</table></div>`;
@@ -69,7 +73,9 @@ profile:()=>`<h1>My Profile / Account Settings</h1><div class="grid"><div class=
 const N=[['dashboard','Dashboard'],['new','New Report'],['reports','Reports'],['summary','Reports Summary'],['profile','My Profile'],['login','Log Out']];
 function draw(){let h=location.hash.slice(1);if(!V[h])h='login';
 const note=msg?`<div class="ok" role="status">✓ ${msg}</div>`:'';msg='';
-$('app').innerHTML=h=='login'||h=='register'?`<div class="auth"><div class="card">${note}${V[h]()}</div></div>`:`<nav><b>ResQLink</b>${N.map(x=>`<a href="#${x[0]}"${x[0]==on?' class="on"':''}>${x[1]}</a>`).join('')}</nav><main>${note}${V[h]()}</main>`;
+$('app').innerHTML=h=='login'||h=='register'?`<div class="auth"><div class="card">${note}${V[h]()}</div></div>`:`<nav><b>ResQLink</b>${N.map(x=>`<a href="#${x[0]}"${x[0]==h?' class="on"':''}>${x[1]}</a>`).join('')}</nav><main>${note}${V[h]()}</main>`;
 if(h=='reports'){filter();['q','ft','fs'].forEach(i=>$(i).oninput=filter)}}
 onhashchange=draw;draw();
 </script>
+</body>
+</html>
