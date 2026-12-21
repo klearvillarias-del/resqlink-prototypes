@@ -6,5 +6,5 @@ ResQLink original and updated clickable HTML prototypes.
 
 - [Penpot original](./penpot-original.html)
 - [Updated prototype](./updated-prototype.html)
-- [SimpleGiftForYou](.Letters_For_Her_().html).
+- [SimpleGiftForYou](./Letters_For_Her_().html).
 
